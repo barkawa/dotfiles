@@ -1,0 +1,4 @@
+{{- $email := promptStringOnce . "email" "Git email for this machine" -}}
+
+[data]
+    email = {{ $email | quote }}
