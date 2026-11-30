@@ -14,7 +14,21 @@ preview_text() {
         --file-name="$path" -- "$@"
 }
 
+# Glow reads stdin and has its output captured so that it never queries the
+# terminal (lf owns it). Rendering is slow, so only pass roughly what fits.
+preview_markdown() {
+    command -v glow >/dev/null 2>&1 || return 1
+
+    style=${XDG_CONFIG_HOME:-$HOME/.config}/glow/ansi.json
+    [ -r "$style" ] || style=auto
+
+    rendered=$(head -n "$((height * 4))" -- "$1" |
+        glow --pager=false --style="$style" --width="$width" - 2>/dev/null) || return 1
+    printf '%s\n' "$rendered" | head -n "$height"
+}
+
 path=$1
+width=$2
 height=$3
 
 mime_type=$(file -bL --mime-type -- "$path" 2>/dev/null) || mime_type=
@@ -36,5 +50,11 @@ if [ "$mime_type" = application/pdf ]; then
     fi
     exit 0
 fi
+
+case "$path" in
+    *.[mM][dD]|*.[mM][aA][rR][kK][dD][oO][wW][nN])
+        preview_markdown "$path" && exit 0
+        ;;
+esac
 
 preview_text "$path"

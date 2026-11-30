@@ -19,6 +19,20 @@ cmd fzf_select ${{
 }}
 
 cmd preview-full ${{
+    # Glow renders the whole file before printing, so leave large files to bat.
+    case "$f" in
+        *.[mM][dD]|*.[mM][aA][rR][kK][dD][oO][wW][nN])
+            if command -v glow >/dev/null 2>&1 && [ "$(stat -Lc %s -- "$f")" -le 262144 ]; then
+                style=${XDG_CONFIG_HOME:-$HOME/.config}/glow/ansi.json
+                [ -r "$style" ] || style=auto
+                width=$(tput cols)
+                [ "$width" -le 100 ] || width=100
+                glow --pager=false --style="$style" --width="$width" - <"$f" 2>/dev/null | less -R -c -~
+                exit
+            fi
+            ;;
+    esac
+
     if command -v bat >/dev/null 2>&1; then
         highlighter=bat
     elif command -v batcat >/dev/null 2>&1; then
